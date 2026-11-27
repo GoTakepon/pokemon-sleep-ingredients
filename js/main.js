@@ -96,6 +96,7 @@ const els = {
   rec: document.getElementById("recipeSelect"),
   chosen: document.getElementById("menuList"),
   ocr: document.getElementById("ocrInput"),
+  ocrReview: document.getElementById("ocrReview"),
   parse: document.getElementById("parseBtn"),
   clear: document.getElementById("clearDataBtn"),
 

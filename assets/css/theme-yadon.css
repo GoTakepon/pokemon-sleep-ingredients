@@ -842,6 +842,31 @@ summary:focus-visible {
   margin: 4px 0 0;
 }
 
+.ocr-review {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border: 1px solid #e8c990;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #694624;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.ocr-review-summary {
+  margin: 0;
+  font-weight: 700;
+}
+
+.ocr-review-list {
+  margin: 5px 0 0;
+  padding-inline-start: 1.25em;
+}
+
+.ocr-review-list li + li {
+  margin-top: 3px;
+}
+
 .inventory-import .row {
   gap: 6px;
   margin-top: 6px;

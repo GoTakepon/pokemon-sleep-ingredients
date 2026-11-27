@@ -20,18 +20,11 @@ const UI_GARBAGE_PATTERNS = [
   /長する/,
 ];
 
-function stripUiGarbage(raw) {
-  return String(raw || "")
-    .split(/\r?\n/)
-    .map(line => line.trim())
-    .filter(line => {
-      if (!line) return false;
-      if (/^[=＋+\-－]+$/.test(line)) return false;
-      if (/^\d+(?::\d+)?$/.test(line)) return false;
-      if (UI_GARBAGE_PATTERNS.some(re => re.test(line))) return false;
-      return true;
-    })
-    .join("\n");
+function isIngredientLine(line) {
+  return line
+    && !/^[=＋+\-－]+$/.test(line)
+    && !/^\d+(?::\d+)?$/.test(line)
+    && !UI_GARBAGE_PATTERNS.some(re => re.test(line));
 }
 
 function normalizeSpaces(s) {
@@ -61,10 +54,7 @@ function normalizeForMatch(s) {
 // ------------------------------
 // 入力本文の正規化
 // ------------------------------
-function normalizeText(raw) {
-  if (!raw) return "";
-  let s = stripUiGarbage(raw);
-  
+function normalizeOcrCharacters(s) {
   // iOS OCR sometimes uses Cyrillic characters instead of English letters or numbers
   s = s.replace(/б/g, "6"); // Cyrillic Small Letter Be -> 6
   s = s.replace(/з/g, "3"); // Cyrillic Small Letter Ze -> 3
@@ -72,19 +62,45 @@ function normalizeText(raw) {
 
   // よくある「×」「✕」「X」「ｘ」などを全部 x に寄せる
   // ＋、*、乂、メ、х (Cyrillic Ha) なども x に誤爆しやすいので追加
-  s = s
-    .replace(/[×✕✖✗ＸｘX＋\+*＊乂メхХ]/g, "x")
-    .replace(/(?:\bX\b)/g, "x"); // 単独の大文字 X も x とみなす（保険）
-  s = toHalfwidthAscii(s);
-  s = normalizeSpaces(s);
-  return s;
+  return toHalfwidthAscii(s.replace(/[×✕✖✗ＸｘX＋\+*＊乂メхХ]/g, "x"));
+}
+
+function normalizeInput(raw) {
+  const lines = String(raw || "").split(/\r?\n/);
+  const normalizedLines = [];
+  const offsets = [];
+
+  lines.forEach((line, lineIndex) => {
+    if (!isIngredientLine(line.trim())) return;
+    const normalized = normalizeOcrCharacters(line);
+    normalizedLines.push(normalizeSpaces(normalized));
+    // Keep offsets into the original OCR text after removing spaces and punctuation.
+    for (let column = 0; column < normalized.length; column++) {
+      if (normalizeForMatch(normalized[column].trim())) offsets.push({ lineIndex, column });
+    }
+  });
+
+  const sourceAt = (start, end) => {
+    const first = offsets[start];
+    const last = offsets[end - 1];
+    const sourceLines = lines.slice(first.lineIndex, last.lineIndex + 1);
+    sourceLines[sourceLines.length - 1] = sourceLines.at(-1).slice(0, last.column + 1);
+    sourceLines[0] = sourceLines[0].slice(first.column);
+    return {
+      text: normalizeSpaces(sourceLines.join(" ")),
+      line: first.lineIndex + 1,
+      endLine: last.lineIndex + 1,
+    };
+  };
+
+  return { text: normalizedLines.join(" "), sourceAt };
 }
 
 // ------------------------------
 // OCR → { id: count } 変換本体
 // ------------------------------
 export function parseOcrText(ocrRaw, ingredients) {
-  const text = normalizeText(ocrRaw);
+  const { text, sourceAt } = normalizeInput(ocrRaw);
   const textForMatch = normalizeForMatch(text);
 
   // 1) Find all counts in textForMatch (Added space tolerance)
@@ -207,6 +223,7 @@ export function parseOcrText(ocrRaw, ingredients) {
   // between matches, gracefully skipping any items the OCR missed without breaking the chain.
   const result = {};
   const duplicatesIgnored = [];
+  const issues = [];
 
   const M = counts.length;
   const N = orderedNames.length;
@@ -270,16 +287,66 @@ export function parseOcrText(ocrRaw, ingredients) {
   }
 
   // Apply the matched alignments
+  const matchedNames = new Set();
   for (const match of alignments) {
-    const id = orderedNames[match.nameIdx].id;
-    const val = counts[match.countIdx].val;
+    const name = orderedNames[match.nameIdx];
+    const count = counts[match.countIdx];
+    const { id } = name;
+    const { val } = count;
+    count.used = true;
+    matchedNames.add(match.nameIdx);
 
     if (Object.prototype.hasOwnProperty.call(result, id)) {
       duplicatesIgnored.push({ id, previous: result[id], skipped: val });
+      issues.push({
+        type: "duplicate",
+        source: sourceAt(name.start, name.end),
+        name: name.name,
+        kept: result[id],
+        skipped: val,
+      });
     } else {
       result[id] = val;
+      const before = count.start < name.start ? count : name;
+      const after = before === count ? name : count;
+      const neighbors = [
+        counts[match.countIdx - 1],
+        counts[match.countIdx + 1],
+        orderedNames[match.nameIdx - 1],
+        orderedNames[match.nameIdx + 1],
+      ];
+      if (neighbors.some(token => token && token.start >= before.end && token.end <= after.start)) {
+        issues.push({
+          type: "ambiguous-pair",
+          source: sourceAt(before.start, after.end),
+          name: name.name,
+          quantity: val,
+        });
+      }
     }
   }
+
+  for (const count of counts) {
+    const source = sourceAt(count.start, count.end);
+    if (!count.used) {
+      issues.push({ type: "unmatched-quantity", source, quantity: count.val });
+    } else if (/[бзо]/.test(source.text)) {
+      issues.push({ type: "corrected-quantity", source, quantity: count.val });
+    }
+  }
+
+  orderedNames.forEach((name, index) => {
+    const matched = matchedNames.has(index);
+    if (matched && !name.isFuzzy) return;
+
+    const source = sourceAt(name.start, name.end);
+    if (!matched) {
+      issues.push({ type: "unmatched-name", source, name: name.name });
+    } else if (normalizeForMatch(toHalfwidthAscii(source.text)) !== name.key) {
+      issues.push({ type: "guessed-name", source, name: name.name });
+    }
+  });
+  issues.sort((a, b) => a.source.line - b.source.line);
 
   // 5) Debug package
   const debug = {
@@ -288,6 +355,7 @@ export function parseOcrText(ocrRaw, ingredients) {
     rawNormalized: text,
     matchNormalized: textForMatch,
     duplicatesIgnored,
+    issues,
   };
 
   return { result, debug };

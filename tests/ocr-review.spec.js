@@ -43,24 +43,29 @@ describe("OCR review comments", () => {
     ]);
   });
 
-  it("shows review comments even without an import and clears them after a clean re-parse", () => {
+  it("clears OCR text and its review without resetting the bag or recipes", () => {
     const { window } = new JSDOM(`<textarea id="ocrInput"></textarea>
       <button id="parseBtn"></button>
+      <button id="clearOcrBtn"></button>
       <div id="ocrReview" hidden>
         <p class="ocr-review-summary"></p><ul class="ocr-review-list"></ul>
       </div>`);
     const { document } = window;
     const ocr = document.getElementById("ocrInput");
     const parse = document.getElementById("parseBtn");
+    const clear = document.getElementById("clearOcrBtn");
     const ocrReview = document.getElementById("ocrReview");
-    const state = { data: { ingredients }, have: { apple: 7 } };
+    const chosen = [{ recipe: "apple-curry", qty: 2 }];
+    const next = { CURRY: [{ recipe: "apple-curry", qty: 1 }] };
+    const state = { data: { ingredients }, have: { apple: 7 }, chosen, next };
     const saveState = vi.fn();
+    const refreshViews = vi.fn();
 
     setupOcrUI({
-      elements: { ocr, parse, ocrReview },
+      elements: { ocr, parse, clear, ocrReview },
       state,
       saveState,
-      refreshViews: vi.fn(),
+      refreshViews,
       showToast: vi.fn(),
     });
 
@@ -71,6 +76,15 @@ describe("OCR review comments", () => {
     expect(ocrReview.textContent).toContain("×20");
     expect(state.have).toEqual({ apple: 7 });
     expect(saveState).not.toHaveBeenCalled();
+
+    clear.click();
+    expect(ocr.value).toBe("");
+    expect(ocrReview.hidden).toBe(true);
+    expect(state.have).toEqual({ apple: 7 });
+    expect(state.chosen).toEqual([{ recipe: "apple-curry", qty: 2 }]);
+    expect(state.next).toEqual({ CURRY: [{ recipe: "apple-curry", qty: 1 }] });
+    expect(saveState).not.toHaveBeenCalled();
+    expect(refreshViews).not.toHaveBeenCalled();
 
     ocr.value = "×20\nひとくちナッツ";
     parse.click();

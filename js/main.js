@@ -98,7 +98,7 @@ const els = {
   ocr: document.getElementById("ocrInput"),
   ocrReview: document.getElementById("ocrReview"),
   parse: document.getElementById("parseBtn"),
-  clear: document.getElementById("clearDataBtn"),
+  clear: document.getElementById("clearOcrBtn"),
 
   nwRecCurry: document.getElementById("nwRecCurry"),
   nwRecSalad: document.getElementById("nwRecSalad"),

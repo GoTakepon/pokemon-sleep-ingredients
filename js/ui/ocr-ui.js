@@ -1,5 +1,4 @@
 import { parseOcrText } from "../ocr-parse.js";
-import { replaceChosen } from "../state/store.js";
 
 function describeIssue({ type, source, name, quantity, kept, skipped }) {
   switch (type) {
@@ -49,7 +48,7 @@ export function setupOcrUI({
   const ocrInput = elements.ocr;
   const review = elements.ocrReview;
   const parseBtn = elements.parse;
-  const clearDataBtn = elements.clear;
+  const clearOcrBtn = elements.clear;
 
   if (parseBtn) {
     parseBtn.addEventListener("click", () => {
@@ -84,18 +83,11 @@ export function setupOcrUI({
     });
   }
 
-  if (clearDataBtn) {
-    clearDataBtn.addEventListener("click", () => {
-      if (!confirm("食材バッグ情報をリセットしますか？")) return;
-
-      state.have = {};
-      replaceChosen([]);
-      if (ocrInput) ocrInput.value = "";
+  if (ocrInput && clearOcrBtn) {
+    clearOcrBtn.addEventListener("click", () => {
+      ocrInput.value = "";
       renderReview(review);
-
-      saveState();
-      refreshViews();
-      showToast("バッグ情報をリセットしました。", "success");
+      showToast("OCRテキストをクリアしました。", "success");
     });
   }
 }

@@ -36,7 +36,6 @@ export function setupEnergyUI({
     state,
     saveState,
     renderEnergyTable,
-    clearProposalResults,
     getCurrentCategory,
     showToast,
     writeToClipboard,
@@ -74,7 +73,6 @@ export function setupEnergyUI({
                 const data = JSON.parse(raw);
                 applyRecipeLevelsData(data, state, saveState);
                 renderEnergyTable(getCurrentCategory(true));
-                clearProposalResults();
                 showToast("レシピレベル設定をインポートしました", "success");
             } catch (err) {
                 console.error(err);
@@ -85,6 +83,7 @@ export function setupEnergyUI({
 
     // Field Bonus Input
     if (suggestFieldBonus) {
+        suggestFieldBonus.value = state.energyConfig.fieldBonusPercent;
         suggestFieldBonus.addEventListener("change", () => {
             const val = suggestFieldBonus.value;
             const normalized = normalizePercent(val);
@@ -97,12 +96,12 @@ export function setupEnergyUI({
             saveState();
 
             renderEnergyTable(getCurrentCategory(true));
-            clearProposalResults();
         });
     }
 
     // Event Bonus Input
     if (suggestEventBonus) {
+        suggestEventBonus.value = state.energyConfig.eventBonusMultiplier;
         suggestEventBonus.addEventListener("change", () => {
             const val = suggestEventBonus.value;
             const normalized = normalizeMultiplier(val);
@@ -114,7 +113,6 @@ export function setupEnergyUI({
             saveState();
 
             renderEnergyTable(getCurrentCategory(true));
-            clearProposalResults();
         });
     }
 
@@ -136,7 +134,6 @@ export function setupEnergyUI({
             saveState();
 
             renderEnergyTable(getCurrentCategory(true));
-            clearProposalResults();
         });
         table.dataset.bound = "1";
     }

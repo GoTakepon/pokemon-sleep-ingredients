@@ -49,8 +49,7 @@
     <div class="tabs" role="tablist" aria-label="機能切り替え">
       <button type="button" id="tab-button-this" class="tab is-active" role="tab" data-tab="this" aria-controls="tab_this_week" aria-selected="true"><span>食材バッグ</span><span>管理</span></button>
       <button type="button" id="tab-button-next" class="tab" role="tab" data-tab="next" aria-controls="tab_next_week" aria-selected="false" tabindex="-1"><span>料理</span><span>エナジー計算</span></button>
-      <button type="button" id="tab-button-gather" class="tab" role="tab" data-tab="gather" aria-controls="tab_gather" aria-selected="false" tabindex="-1"><span>今週</span><span>料理提案</span></button>
-      <button type="button" id="tab-button-stock" class="tab" role="tab" data-tab="stock" aria-controls="tab_stock" aria-selected="false" tabindex="-1"><span>次週</span><span>備蓄プラン</span></button>
+      <button type="button" id="tab-button-time" class="tab" role="tab" data-tab="time" aria-controls="tab_time" aria-selected="false" tabindex="-1">時間計算</button>
     </div>
 
     <!-- ▼ 今週タブ（メインタブ） -->
@@ -191,29 +190,23 @@
                 placeholder="例: {\n  &quot;levels&quot;: { &quot;recipe-id&quot;: 12 }\n}"></textarea>
             </div>
           </details>
-          <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="energyTitle">
-            <table id="energyTable" class="table table-energy"></table>
-          </div>
-          <p class="muted footnote">レシピレベルは 0〜65 の範囲で設定できます。フィールド／イベントボーナスは全レシピに共通で適用されます。</p>
-        </div>
-      </section>
-    </section>
-
-    <!-- ▼ 今週料理提案タブ -->
-    <section id="tab_gather" class="tab-panel" role="tabpanel" aria-labelledby="tab-button-gather" hidden>
-      <section class="section">
-        <header class="section-header">
-          <h2 class="section-title" id="gatherTitle">今週料理提案</h2>
-        </header>
-        <div class="card">
-          <p class="muted">食材の収集量とボーナスをもとに献立を提案します。</p>
-
-          <div class="table-wrapper rate-table" tabindex="0" role="region" aria-labelledby="gatherTitle">
-            <table id="gatherTable" class="table table-gather"></table>
-          </div>
           <details class="io-section">
-            <summary class="io-title">食材集め能力の共有</summary>
+            <summary class="io-title" id="energySettingsTitle">ボーナス・食材集め能力</summary>
             <div class="io-content">
+              <div class="energy-bonus-fields">
+                <label class="control">
+                  <span class="control-label">フィールドボーナス（%）</span>
+                  <input type="number" id="suggestFieldBonusInput" class="input" min="0" max="300" step="1" inputmode="numeric">
+                </label>
+                <label class="control">
+                  <span class="control-label">イベントボーナス（倍率）</span>
+                  <input type="number" id="suggestEventBonusInput" class="input" min="0" step="0.01" inputmode="decimal">
+                </label>
+              </div>
+              <h3 class="io-title" id="gatherSettingsTitle">食材集め能力（24時間あたり）</h3>
+              <div class="table-wrapper rate-table" tabindex="0" role="region" aria-labelledby="gatherSettingsTitle">
+                <table id="gatherTable" class="table table-gather"></table>
+              </div>
               <p class="muted io-note">JSON テキストをエクスポート／インポートして別端末へ設定を引き継げます。</p>
               <div class="io-controls">
                 <button type="button" id="exportGatherRatesBtn" class="btn btn-ghost">エクスポート</button>
@@ -223,182 +216,40 @@
                 placeholder="例: {\n  &quot;rates&quot;: { &quot;ing-id&quot;: [1,0,0] }\n}"></textarea>
             </div>
           </details>
-          <div class="proposal-config">
-            <div class="proposal-section-head">
-              <h3 class="sub-title">イベント条件</h3>
-            </div>
-            <div class="proposal-settings">
-              <div class="proposal-row proposal-row-first">
-                <label class="control control-stack">
-                  <span class="control-label">イベント</span>
-                  <select id="suggestEventSelect" class="select">
-                    <option value="none">なし</option>
-                    <option value="custom">あり</option>
-                  </select>
-                  <input type="text" id="suggestEventCustomInput" class="input custom-input" placeholder="イベント名">
-                </label>
-                <label class="control control-stack">
-                  <span class="control-label">EC</span>
-                  <select id="suggestEcSelect" class="select">
-                    <option value="none">なし</option>
-                    <option value="available">あり</option>
-                  </select>
-                </label>
-                <label class="control control-stack">
-                  <span class="control-label">島</span>
-                  <select id="suggestIslandSelect" class="select">
-                    <option value="wakakusa_ex">EX</option>
-                    <option value="normal">非EX</option>
-                  </select>
-                </label>
-                <label class="control control-stack">
-                  <span class="control-label">ボーナス</span>
-                  <select id="suggestBonusSelect" class="select">
-                    <option value="preset_berries">きのみ×2.4</option>
-                    <option value="ingredient_plus">食材+1</option>
-                    <option value="skill_up">スキル確率×1.25</option>
-                  </select>
-                </label>
-              </div>
-
-              <div class="proposal-row proposal-row-second">
-                <label class="control">
-                  <span class="control-label">FB（%）</span>
-                  <input type="number" id="suggestFieldBonusInput" class="input" min="0" max="300" step="1">
-                </label>
-                <label class="control">
-                  <span class="control-label">イベントボーナス（倍率）</span>
-                  <input type="number" id="suggestEventBonusInput" class="input" min="0" step="0.01">
-                </label>
-              </div>
-
-              <div class="proposal-row proposal-row-third">
-                <label class="control control-full">
-                  <span class="control-label">メモ</span>
-                  <textarea id="gatherMemoText" class="io-textarea" placeholder="調達中のメモや次回のTODOなどを書いておけます。"></textarea>
-                </label>
-              </div>
-            </div>
+          <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="energyTitle">
+            <table id="energyTable" class="table table-energy"></table>
           </div>
-          <div class="proposal-actions">
-            <label class="control control-inline">
-              <span class="control-label">鍋容量</span>
-              <input type="number" id="potCapacityInput" class="input" min="1" step="1" value="200">
-            </label>
-            <label class="check-inline">
-              <input type="checkbox" id="excludeMaxLevelCheckbox">
-              レシピレベルMaxの料理は作らない
-            </label>
-            <label class="check-inline">
-              <input type="checkbox" id="excludeOverPotCheckbox">
-              食材合計が鍋容量を超える料理は作らない
-            </label>
-            <button type="button" id="calcRecipeProposalsBtn" class="btn btn-primary">最適な献立を提案</button>
-          </div>
-          <div id="proposalResults" class="proposal-results"></div>
+          <p class="muted footnote">レシピレベルは 0〜65 の範囲で設定できます。フィールド／イベントボーナスは全レシピに共通で適用されます。</p>
         </div>
       </section>
     </section>
 
-    <!-- ▼ 次週備蓄プランタブ -->
-    <section id="tab_stock" class="tab-panel" role="tabpanel" aria-labelledby="tab-button-stock" hidden>
+    <section id="tab_time" class="tab-panel" role="tabpanel" aria-labelledby="tab-button-time" hidden>
       <section class="section">
         <header class="section-header">
-          <h2 class="section-title" id="stockTitle">次週食材備蓄プラン</h2>
+          <h2 class="section-title">時間 × 割合</h2>
         </header>
-        <div class="card">
-          <p class="muted">次週の条件とバッグ容量から、備蓄する食材数を試算します。</p>
-
-          <div class="io-section">
-            <h3 class="io-title" id="stockGatherTitle">次週用の食材集め能力</h3>
-            <p class="muted io-note">次週の想定値を入力します。値を入れた食材はブースト対象になります。</p>
-            <div class="table-wrapper rate-table" tabindex="0" role="region" aria-labelledby="stockGatherTitle">
-              <table id="stockGatherTable" class="table table-gather"></table>
-            </div>
-            <details class="io-section stock-sharing">
-              <summary class="io-title">次週用の食材集め能力の共有</summary>
-              <div class="io-content">
-                <div class="io-controls">
-                  <button type="button" id="exportStockGatherBtn" class="btn btn-ghost">エクスポート</button>
-                  <button type="button" id="importStockGatherBtn" class="btn btn-primary">インポート</button>
-                </div>
-                <textarea id="stockGatherText" class="io-textarea"
-                  placeholder="例: {\n  &quot;bagCapacity&quot;: 240,\n  &quot;rates&quot;: { &quot;ing-id&quot;: [1,0,0] }\n}"></textarea>
-              </div>
-            </details>
-          </div>
-
-          <div class="stock-actions">
-            <div class="stock-controls">
-              <label class="control">
-                <span class="control-label">バッグ容量</span>
-                <input type="number" id="stockBagCapacityInput" class="input" min="1" step="1">
-              </label>
-              <label class="control">
-                <span class="control-label">基準食数</span>
-                <input type="number" id="stockBaseMealsInput" class="input" min="1" step="1">
-              </label>
-              <label class="control">
-                <span class="control-label">島タイプ</span>
-                <select id="stockIslandSelect" class="select">
-                  <option value="EX">EX 島</option>
-                  <option value="normal">通常島</option>
-                </select>
-              </label>
-              <label class="control">
-                <span class="control-label">イベント</span>
-                <select id="stockEventSelect" class="select">
-                  <option value="none">イベントなし</option>
-                  <option value="pokemon">特定ポケモン強化</option>
-                  <option value="cooking">料理カテゴリ強化</option>
-                </select>
-              </label>
-              <div class="control control-stack" id="stockCookingSelectWrap">
-                <span class="control-label">対象カテゴリ</span>
-                <div class="stock-category-options" id="stockCategoryOptions">
-                  <label class="check-inline">
-                    <input type="checkbox" class="stock-category-checkbox" value="curry" checked>
-                    カレー・シチュー
-                  </label>
-                  <label class="check-inline">
-                    <input type="checkbox" class="stock-category-checkbox" value="salad" checked>
-                    サラダ
-                  </label>
-                  <label class="check-inline">
-                    <input type="checkbox" class="stock-category-checkbox" value="dessert" checked>
-                    デザート・ドリンク
-                  </label>
-                </div>
-              </div>
-            </div>
-            <label class="check-inline">
-              <input type="checkbox" id="stockExcludeMaxCheckbox">
-              レシピレベルMaxの料理は作らない
+        <form id="timeCalculator" class="time-calculator">
+          <div class="time-fields">
+            <label class="control">
+              <span class="control-label">時間</span>
+              <input class="input" type="number" id="timeHours" name="hours" min="0" step="1" inputmode="numeric" value="0" required>
             </label>
-            <label class="check-inline">
-              <input type="checkbox" id="stockDistributeCheckbox" checked>
-              余剰を共通食材へ充当する
+            <label class="control">
+              <span class="control-label">分</span>
+              <input class="input" type="number" id="timeMinutes" name="minutes" min="0" max="59" step="1" inputmode="numeric" value="0" required>
             </label>
-            <div class="stock-actions-row">
-              <button type="button" id="calcStockPlanBtn" class="btn btn-primary">備蓄プランを計算</button>
-              <span id="stockCalcIndicator" class="calc-indicator" hidden>
-                <span class="spinner"></span>
-                計算中...
-              </span>
-            </div>
-            <button type="button" id="applyStockPlanBtn" class="btn btn-ghost">次週計画に反映</button>
-            <div class="stock-summary">
-              <span>基準食数: <strong id="stockBaseMealsLabel">-</strong></span>
-              <span>合計食材数: <strong id="stockTotalCount">-</strong></span>
-            </div>
+            <label class="control">
+              <span class="control-label">割合（%）</span>
+              <input class="input" type="number" id="timePercent" name="percent" min="0" step="any" inputmode="decimal" placeholder="80" required>
+            </label>
           </div>
-
-          <div class="table-wrapper mt-md" tabindex="0" role="region" aria-labelledby="stockTitle">
-            <table id="stockPlanTable" class="table table-stock-plan"></table>
+          <div class="time-actions">
+            <button type="submit" class="btn btn-primary">計算する</button>
+            <output id="timeResult" for="timeHours timeMinutes timePercent" aria-label="計算結果">―</output>
           </div>
-
-          <div id="stockPlanNotes" class="muted footnote mt-md"></div>
-        </div>
+          <p class="hint">1分未満の端数は四捨五入します。</p>
+        </form>
       </section>
     </section>
 
